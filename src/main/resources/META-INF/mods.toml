@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="goscraft"
+version="1.0.0"
+displayName="GosCraft - Государства и Войны"
+authors="Timka709"
+description='''
+Мод добавляет систему государств, Государственный стол, ИИ-страны, людей (мужчин и женщин), войны с данью и интеграцию с Xaero World Map.
+'''
+
+[[dependencies.goscraft]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47.2.0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.goscraft]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="BOTH"
+
