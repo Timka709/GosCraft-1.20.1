@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "up": "minecraft:block/enchanting_table_top",
+    "down": "minecraft:block/dark_oak_planks",
+    "north": "minecraft:block/lectern_front",
+    "south": "minecraft:block/dark_oak_planks",
+    "east": "minecraft:block/lectern_sides",
+    "west": "minecraft:block/lectern_sides",
+    "particle": "minecraft:block/dark_oak_planks"
+  }
+}
