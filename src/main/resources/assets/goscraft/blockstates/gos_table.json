@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "goscraft:block/gos_table"
+    }
+  }
+}
