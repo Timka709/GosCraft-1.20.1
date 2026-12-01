@@ -25,14 +25,14 @@ public class GosWorldData extends SavedData {
     public final Map<String, Nation> nations = new LinkedHashMap<>();
     public final Map<Long, String> chunkOwner = new HashMap<>();
 
-    private static final String[] AI_NAMES = {
+    private static final List<String> AI_NAMES = List.of(
             "Вестгард", "Аурелия", "Северный Союз", "Вальтория",
             "Империя Зари", "Княжество Аркон", "Республика Орион", "Гранд-Ривер"
-    };
-    private static final int[] AI_COLORS = {
+    );
+    private static final List<Integer> AI_COLORS = List.of(
             0xEF4444, 0x3B82F6, 0x10B981, 0xF59E0B,
             0x8B5CF6, 0xEC4899, 0x06B6D4, 0x84CC16
-    };
+    );
 
     public static GosWorldData get(ServerLevel level) {
         ServerLevel overworld = level.getServer().overworld();
@@ -115,7 +115,6 @@ public class GosWorldData extends SavedData {
             syncToAll(player.server);
             return true;
         } else {
-            // Захват вражеского чанка во время войны!
             Nation enemy = nations.get(existingOwner);
             if (enemy != null && n.wars.contains(enemy.id)) {
                 if (!n.canClaimMore()) {
@@ -130,7 +129,6 @@ public class GosWorldData extends SavedData {
                         Component.literal("§6⚔ Государство §e" + n.name + " §6захватило землю у §c" + enemy.name + "§6!"), false
                 );
 
-                // Если захвачена столица или у врага не осталось земель — победа в войне!
                 if (key == enemy.capitalChunk || enemy.claimedChunks.isEmpty()) {
                     NetworkHandler.sendToPlayer(player, new SyncNationsPacket(nations.values(), enemy.id));
                 }
@@ -142,7 +140,6 @@ public class GosWorldData extends SavedData {
             return false;
         }
     }
-
     public void declareWar(ServerPlayer player, String targetNationId) {
         Nation attacker = getNationByPlayer(player.getUUID());
         Nation defender = nations.get(targetNationId);
@@ -192,7 +189,6 @@ public class GosWorldData extends SavedData {
         long time = overworld.getGameTime();
         GosWorldData data = get(overworld);
 
-        // Каждые 30 секунд проверяем спавн ИИ-государств неподалёку от игроков
         if (time % 600 == 0 && data.nations.size() < 10) {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (overworld.random.nextFloat() < 0.35f) {
@@ -202,7 +198,6 @@ public class GosWorldData extends SavedData {
             }
         }
 
-        // Каждые 2 минуты сбор налогов от граждан и выплата дани вассалами
         if (time % 2400 == 0) {
             for (Nation n : data.nations.values()) {
                 int income = Math.max(1, n.citizensCount * 2);
@@ -227,14 +222,63 @@ public class GosWorldData extends SavedData {
         BlockPos target = playerPos.offset(offsetX, 0, offsetZ);
         ChunkPos center = new ChunkPos(target);
 
-        // Проверяем, чтобы рядом на 6 чанков не было других стран
         for (int dx = -6; dx <= 6; dx++) {
             for (int dz = -6; dz <= 6; dz++) {
                 if (getNationAt(new ChunkPos(center.x + dx, center.z + dz)) != null) return;
             }
         }
 
-        String name = AI_NAMES[rand.nextInt(AI_NAMES.length)] + "-" + (10 + rand.nextInt(89));
-        int color = AI_COLORS[rand.nextInt(AI_COLORS.length)];
+        String name = AI_NAMES.get(rand.nextInt(AI_NAMES.size())) + "-" + (10 + rand.nextInt(89));
+        int color = AI_COLORS.get(rand.nextInt(AI_COLORS.size()));
         String id = "ai_" + UUID.randomUUID().toString().substring(0, 8);
 
+        Nation aiNation = new Nation(id, name, color, true, null, "Правитель ИИ", center.toLong());
+
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                ChunkPos cp = new ChunkPos(center.x + dx, center.z + dz);
+                if (getNationAt(cp) == null && aiNation.canClaimMore()) {
+                    aiNation.claimedChunks.add(cp.toLong());
+                    chunkOwner.put(cp.toLong(), id);
+                }
+            }
+        }
+
+        nations.put(id, aiNation);
+
+        int sx = center.getMiddleBlockX();
+        int sz = center.getMiddleBlockZ();
+        int sy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx, sz);
+        BlockPos capPos = new BlockPos(sx, sy, sz);
+
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                level.setBlockAndUpdate(capPos.offset(x, -1, z), Blocks.STONE_BRICKS.defaultBlockState());
+                if (Math.abs(x) == 2 && Math.abs(z) == 2) {
+                    level.setBlockAndUpdate(capPos.offset(x, 0, z), Blocks.OAK_FENCE.defaultBlockState());
+                    level.setBlockAndUpdate(capPos.offset(x, 1, z), Blocks.LANTERN.defaultBlockState());
+                }
+            }
+        }
+        level.setBlockAndUpdate(capPos, GosCraftMod.GOS_TABLE.get().defaultBlockState());
+
+        for (int i = 0; i < 3; i++) {
+            PersonEntity citizen = GosCraftMod.PERSON.get().create(level);
+            if (citizen != null) {
+                citizen.moveTo(sx + (i - 1) * 1.5, sy, sz + 1.5, 0, 0);
+                citizen.setNationId(id);
+                level.addFreshEntity(citizen);
+            }
+        }
+
+        setDirty();
+        syncToAll(level.getServer());
+    }
+
+    public void syncToAll(MinecraftServer server) {
+        SyncNationsPacket pkt = new SyncNationsPacket(nations.values(), "");
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            NetworkHandler.sendToPlayer(p, pkt);
+        }
+    }
+}
