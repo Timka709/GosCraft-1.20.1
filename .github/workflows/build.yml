@@ -23,8 +23,10 @@ jobs:
         with:
           gradle-version: '8.4'
 
-      - name: Build Mod JAR
-        run: gradle build --no-daemon
+      - name: Generate Wrapper and Build Mod JAR
+        run: |
+          gradle wrapper --gradle-version 8.4
+          ./gradlew build --no-daemon
 
       - name: Upload Mod JAR
         uses: actions/upload-artifact@v4
