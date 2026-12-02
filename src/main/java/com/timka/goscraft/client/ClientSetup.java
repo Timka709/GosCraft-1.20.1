@@ -8,6 +8,10 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import xaero.map.WorldMap;
+import xaero.map.highlight.HighlighterRegistry;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 
 public class ClientSetup {
     @SubscribeEvent
@@ -15,8 +19,21 @@ public class ClientSetup {
         event.registerEntityRenderer(GoscraftMod.PERSON.get(), PersonRenderer::new);
         if (ModList.get().isLoaded("xaeroworldmap")) {
             try {
-                if (WorldMap.INSTANCE != null && WorldMap.INSTANCE.getHighlighterRegistry() != null) {
-                    XaeroIntegration.registerHighlighter(WorldMap.INSTANCE.getHighlighterRegistry());
+                Object wm = WorldMap.INSTANCE;
+                if (wm != null) {
+                    for (Method m : wm.getClass().getMethods()) {
+                        if (HighlighterRegistry.class.isAssignableFrom(m.getReturnType()) && m.getParameterCount() == 0) {
+                            XaeroIntegration.registerHighlighter((HighlighterRegistry) m.invoke(wm));
+                            return;
+                        }
+                    }
+                    for (Field f : wm.getClass().getDeclaredFields()) {
+                        if (HighlighterRegistry.class.isAssignableFrom(f.getType())) {
+                            f.setAccessible(true);
+                            XaeroIntegration.registerHighlighter((HighlighterRegistry) f.get(wm));
+                            return;
+                        }
+                    }
                 }
             } catch (Throwable ignored) {}
         }
