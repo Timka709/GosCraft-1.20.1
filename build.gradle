@@ -1,30 +1,24 @@
-plugins {
-    id 'java'
-    id 'eclipse'
-    id 'idea'
-    id 'maven-publish'
-    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+buildscript {
+    repositories {
+        maven { url = 'https://minecraftforge.net' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '6.0.+', changing: true
+    }
 }
 
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'java'
+
 version = '1.0.0'
-group = 'com.timka.goscraft'
+group = 'com.timka709.goscraft'
 
 base {
     archivesName = 'goscraft'
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
-
-sourceSets {
-    main {
-        java {
-            srcDirs = ['src/main/java']
-        }
-        resources {
-            srcDirs = ['src/main/resources']
-        }
-    }
-}
 
 minecraft {
     mappings channel: 'official', version: '1.20.1'
@@ -35,41 +29,70 @@ minecraft {
             workingDirectory project.file('run')
             property 'forge.logging.markers', 'REGISTRIES'
             property 'forge.logging.console.level', 'debug'
+
             mods {
                 goscraft {
                     source sourceSets.main
                 }
             }
         }
-        client {}
-        server { args '--nogui' }
+
+        client {
+            property 'forge.enabledGameTestNamespaces', 'goscraft'
+        }
+
+        server {
+            property 'forge.enabledGameTestNamespaces', 'goscraft'
+            args '--nogui'
+        }
     }
 }
 
 repositories {
     mavenCentral()
-    maven {
-        name = 'Modrinth'
-        url = 'https://modrinth.com'
-    }
+    maven { url = 'https://minecraftforge.net' }
 }
 
 dependencies {
-    minecraft 'net.minecraftforge:forge:1.20.1-47.2.0'
-    compileOnly fg.deobf("maven.modrinth:xaeros-world-map:1.38.8_Forge_1.20")
+    minecraft 'net.minecraftforge:forge:1.20.1-47.3.0'
 }
 
-jar {
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version   : '1.20.1',
+            minecraft_version_range: '[1.20.1,1.21)',
+            forge_version       : '47.3.0',
+            forge_version_range : '[47,)',
+            loader_version_range: '[47,)',
+            mod_id              : 'goscraft',
+            mod_name            : 'GosCraft',
+            mod_license         : 'All Rights Reserved',
+            mod_version         : '1.0.0',
+            mod_authors         : 'Timka709',
+            mod_description     : 'GosCraft Mod'
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}
+
+tasks.named('jar', Jar).configure {
     manifest {
         attributes([
-            "Specification-Title"     : "goscraft",
-            "Specification-Vendor"    : "Timka709",
-            "Specification-Version"   : "1",
-            "Implementation-Title"    : project.name,
-            "Implementation-Version"  : project.jar.archiveVersion,
-            "Implementation-Vendor"   : "Timka709",
-            "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+                'Specification-Title'     : 'goscraft',
+                'Specification-Vendor'    : 'Timka709',
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.jar.archiveVersion,
+                'Implementation-Vendor'   : 'Timka709',
+                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
         ])
     }
     finalizedBy 'reobfJar'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
 }
