@@ -62,7 +62,7 @@ repositories {
 
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.3.0'
-    implementation fg.deobf('maven.modrinth:xaeros-world-map:1.39.0_Forge_1.20')
+    implementation fg.deobf('maven.modrinth:xaeros-world-map:1.39.0_' + 'Forge_1.20')
 }
 
 tasks.named('processResources', ProcessResources).configure {
