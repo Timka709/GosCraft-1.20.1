@@ -1,6 +1,6 @@
 package com.timka.goscraft.client;
 
-import com.timka.goscraft.GoscraftMod;
+import com.timka.goscraft.GosCraftMod;
 import com.timka.goscraft.network.NetworkHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -16,7 +16,7 @@ import java.lang.reflect.Method;
 public class ClientSetup {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(GoscraftMod.PERSON.get(), PersonRenderer::new);
+        event.registerEntityRenderer(GosCraftMod.PERSON.get(), PersonRenderer::new);
         if (ModList.get().isLoaded("xaeroworldmap")) {
             try {
                 Object wm = WorldMap.INSTANCE;
