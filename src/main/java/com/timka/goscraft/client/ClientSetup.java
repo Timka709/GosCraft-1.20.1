@@ -1,21 +1,23 @@
 package com.timka.goscraft.client;
 
-import com.timka.goscraft.GosCraftMod;
+import com.timka.goscraft.GoscraftMod;
 import com.timka.goscraft.network.NetworkHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
-import xaero.map.api.XaeroWorldMapApi;
+import xaero.map.WorldMap;
 
 public class ClientSetup {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(GosCraftMod.PERSON.get(), PersonRenderer::new);
+        event.registerEntityRenderer(GoscraftMod.PERSON.get(), PersonRenderer::new);
         if (ModList.get().isLoaded("xaeroworldmap")) {
             try {
-                XaeroWorldMapApi.registerHighlighterHandler(XaeroIntegration::registerHighlighter);
+                if (WorldMap.INSTANCE != null && WorldMap.INSTANCE.getHighlighterRegistry() != null) {
+                    XaeroIntegration.registerHighlighter(WorldMap.INSTANCE.getHighlighterRegistry());
+                }
             } catch (Throwable ignored) {}
         }
     }
